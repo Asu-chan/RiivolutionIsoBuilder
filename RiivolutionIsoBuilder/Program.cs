@@ -706,7 +706,7 @@ namespace RiivolutionIsoBuilder
             command.StartInfo.Arguments = arguments;
             command.StartInfo.UseShellExecute = false;
             command.StartInfo.RedirectStandardOutput = true;
-            command.StartInfo.WorkingDirectory = AppContext.BaseDirectory;
+            command.StartInfo.WorkingDirectory = Environment.CurrentDirectory;
             command.Start();
             while (!command.StandardOutput.EndOfStream && !isSilent)
             {
