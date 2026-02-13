@@ -1,0 +1,13 @@
+# Build outputs
+bin/
+obj/
+out/
+*.user
+
+# Backup files
+*.old
+
+# .NET
+project.lock.json
+project.fragment.lock.json
+artifacts/
