@@ -17,7 +17,7 @@ namespace RiivolutionIsoBuilder
 
     public Dolpatcher(string dolPath, bool isSilent)
     {
-      dol = System.IO.File.ReadAllBytes(dolPath);
+      dol = File.ReadAllBytes(dolPath);
       Console.WriteLine("Decoding DOL file header...");
 
       for (int i = 0; i < 0x48; i += 4)
@@ -34,7 +34,7 @@ namespace RiivolutionIsoBuilder
     public void SaveDol()
     {
       ReencodeDolHeader();
-      System.IO.File.WriteAllBytes(dolPath, dol);
+      File.WriteAllBytes(dolPath, dol);
     }
 
     public bool DoMemoryPatch(uint offset, byte[] value, byte[] original)

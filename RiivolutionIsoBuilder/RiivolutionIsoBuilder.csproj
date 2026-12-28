@@ -18,6 +18,35 @@
     <Exec Command="date +%Y-%m-%d_%H-%M-%S > &quot;$(ProjectDir)Resources\BuildDate.txt&quot;" />
   </Target>
 
+<Target Name="CopyExternalTools" AfterTargets="Build">
+  <PropertyGroup>
+    <ToolSourceDir Condition="'$(NETCoreSdkRuntimeIdentifier)' == 'win-x64'">tools/windows-x64</ToolSourceDir>
+    <ToolSourceDir Condition="'$(NETCoreSdkRuntimeIdentifier)' == 'win-x86'">tools/windows-x86</ToolSourceDir>
+    <ToolSourceDir Condition="'$(NETCoreSdkRuntimeIdentifier)' == 'linux-x64'">tools/linux-x64</ToolSourceDir>
+    <ToolSourceDir Condition="'$(NETCoreSdkRuntimeIdentifier)' == 'linux-x86'">tools/linux-x86</ToolSourceDir>
+    <ToolSourceDir Condition="$([System.String]::Copy('$(NETCoreSdkRuntimeIdentifier)').StartsWith('osx-'))">tools/macos</ToolSourceDir>
+
+    <ToolName Condition="$([System.String]::Copy('$(NETCoreSdkRuntimeIdentifier)').StartsWith('win-'))">wit.exe</ToolName>
+    <ToolName Condition="'$(ToolName)' == ''">wit</ToolName>
+  </PropertyGroup>
+
+  <Error Condition="'$(ToolSourceDir)' == ''"
+         Text="No external tools folder is configured for build host '$(NETCoreSdkRuntimeIdentifier)'." />
+
+  <Error Condition="!Exists('$(MSBuildProjectDirectory)/$(ToolSourceDir)/$(ToolName)')"
+         Text="Expected tool not found: $(MSBuildProjectDirectory)/$(ToolSourceDir)/$(ToolName)" />
+
+  <ItemGroup>
+    <ExternalToolFiles Include="$(MSBuildProjectDirectory)/$(ToolSourceDir)/**/*" />
+  </ItemGroup>
+
+  <MakeDir Directories="$(TargetDir)tools" />
+
+  <Copy SourceFiles="@(ExternalToolFiles)"
+        DestinationFiles="@(ExternalToolFiles->'$(TargetDir)tools/%(RecursiveDir)%(Filename)%(Extension)')"
+        SkipUnchangedFiles="true" />
+</Target>
+
 </Project>
 
 

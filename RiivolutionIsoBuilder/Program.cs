@@ -1,5 +1,6 @@
 ﻿using Eto.Forms;
 using ExtensionMethods;
+using System.Runtime.InteropServices;
 using System.Text;
 
 namespace RiivolutionIsoBuilder
@@ -222,10 +223,11 @@ namespace RiivolutionIsoBuilder
     {
       Random random = new();
       const string chars = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
-      string extDir = Path.GetDirectoryName(Application.ExecutablePath) + "\\" + Path.GetFileNameWithoutExtension(xmlPath) + "-" + new string([.. Enumerable.Repeat(chars, 6).Select(s => s[random.Next(s.Length)])]);
-
+      string randomString = new([.. Enumerable.Repeat(chars, 6).Select(s => s[random.Next(s.Length)])]);
+      string extDir = Path.Combine(AppContext.BaseDirectory,
+                        $"{Path.GetFileNameWithoutExtension(xmlPath)}-{randomString}");
       disc = RiivoDisc.ParseString(xmlPath);
-      string rootPath = Path.GetFullPath(Path.Combine(xmlPath, @"..\..\"));
+      string rootPath = Path.GetFullPath(Path.Combine(Path.GetDirectoryName(xmlPath)!, "..", ".."));
 
       List<byte> id = [];
       List<byte> name = [];
@@ -323,12 +325,8 @@ namespace RiivolutionIsoBuilder
 
       Console.WriteLine("Extracting ISO...");
 
-      if (ISOPath.Contains(" "))
-      {
-        ISOPath = "\"" + ISOPath + "\"";
-      }
-
-      RunCommand("tools\\wit.exe", "extract -s " + ISOPath + " -1 -n " + titleID + " . \"" + extDir + "\" --psel=DATA -ovv", isSilent);
+      string WITToolPath = GetWITToolPath();
+      RunCommand(WITToolPath, "extract -s " + ISOPath + " -1 -n " + titleID + " . \"" + extDir + "\" --psel=DATA -ovv", isSilent);
 
       Console.WriteLine("ISO Extracted.");
 
@@ -445,13 +443,14 @@ namespace RiivolutionIsoBuilder
         }
       }
 
-      Dolpatcher dp = new(extDir + "\\sys\\main.dol", isSilent);
+      Dolpatcher dp = new(Path.Combine(extDir, "sys", "main.dol"), isSilent);
 
+      // TODO: Fix the copying mechanism
       System.Diagnostics.Process copy = new();
       copy.StartInfo.FileName = "cmd.exe";
       copy.StartInfo.UseShellExecute = false;
       copy.StartInfo.RedirectStandardOutput = true;
-      copy.StartInfo.WorkingDirectory = Path.GetDirectoryName(Application.ExecutablePath);
+      copy.StartInfo.WorkingDirectory = AppContext.BaseDirectory;
       foreach (Patch patch in patches)
       {
         if (patch.root.StartsWith("\\"))
@@ -465,8 +464,8 @@ namespace RiivolutionIsoBuilder
         {
           DoStringTIDReplacements(ref filePatch.external);
 
-          string file = rootPath + patch.root + "\\" + filePatch.external;
-          string extPath = extDir + "\\files" + filePatch.disc;
+          string file = Path.Combine(rootPath, patch.root, filePatch.external);
+          string extPath = Path.Combine(extDir, "files", filePatch.disc ?? string.Empty);
           //Console.WriteLine("Copying " + path + " to " + extPath);
 
           if (filePatch.disc == null || filePatch.disc == "" || filePatch.create) // Avoid running useless copy commands for files that don't exist AND don't have the "created" flag enabled.
@@ -505,6 +504,7 @@ namespace RiivolutionIsoBuilder
           }
         }
 
+        // TODO: Fix the folder mechanism
         foreach (Folder folderPatch in patch.folderPatches)
         {
           DoStringTIDReplacements(ref folderPatch.external);
@@ -577,12 +577,12 @@ namespace RiivolutionIsoBuilder
           else
           {
             DoStringTIDReplacements(ref memoryPatch.valueFile);
-            string memFilePath = rootPath + patch.root + "\\" + memoryPatch.valueFile;
-            if (System.IO.File.Exists(memFilePath))
+            string memFilePath = Path.Combine(rootPath, patch.root, memoryPatch.valueFile);
+            if (File.Exists(memFilePath))
             {
               if (!isSilent) Console.WriteLine("Binary file " + memoryPatch.valueFile + " found, patching...");
 
-              bool success = dp.DoMemoryPatch(memoryPatch.offset, System.IO.File.ReadAllBytes(memFilePath), [.. memoryPatch.original]);
+              bool success = dp.DoMemoryPatch(memoryPatch.offset, File.ReadAllBytes(memFilePath), [.. memoryPatch.original]);
 
               if (!isSilent && success) Console.WriteLine("Binary file " + memoryPatch.valueFile + " patched successfully.\r\n");
               else if (!isSilent && !success) Console.WriteLine("Binary file " + memoryPatch.valueFile + " coudln't be patched.\r\n");
@@ -598,7 +598,7 @@ namespace RiivolutionIsoBuilder
           MessageBox.Show("WARNING: This mod uses savegame patches, which can't be integrated into an ISO/WBFS.\r\n" +
               "This isn't a problem for most mods, but by default the same save slot as the game you're modding will be used for the mod you're trying to build.\r\n" +
               "THIS PROBLEM CAN BE AVOIDED BY CHANGING THE TITLEID OF YOUR MOD, SEE HELP PAGE (-h or --help) FOR MORE INFO\r\n\r\n" +
-              "However, some mods use this kind of patch to have the default save file changed."/*" If this is your case, ask for support on discord at Asu-chan#2929"*/, "Memory Patches Warning", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+              "However, some mods use this kind of patch to have the default save file changed."/*" If this is your case, ask for support on discord at Asu-chan#2929"*/, "Memory Patches Warning", MessageBoxButtons.OK, MessageBoxType.Warning);
         }
 
         if (disc.badMemPatches)
@@ -606,7 +606,7 @@ namespace RiivolutionIsoBuilder
           MessageBox.Show("WARNING: Due to some memory patches being applied under 0x80004000, your game may not work on USB Loaders.\r\n\r\n" +
               "This does NOT necessarely mean that any error occured; If you play your patched rom on Dolphin Emulator you should be fine.\r\n\r\n" +
               "A fix for this is planned, but it's no easy task so don't expect it to see the light of the day too quickly.\r\n\r\n" +
-              "If you can, ask your mod's maker to put their code hacks in a different place.", "Memory Patches Warning", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+              "If you can, ask your mod's maker to put their code hacks in a different place.", "Memory Patches Warning", MessageBoxButtons.OK, MessageBoxType.Warning);
         }
       }
 
@@ -644,8 +644,9 @@ namespace RiivolutionIsoBuilder
 
       Console.WriteLine("");
 
-      RunCommand("tools\\wit.exe", "copy \"" + extDir + "\" \"" + outPath + "\" -ovv --disc-id=" + titleID + " --tt-id=" + gameID + " --name \"" + gameName + "\"", isSilent);
+      RunCommand(WITToolPath, "copy \"" + extDir + "\" \"" + outPath + "\" -ovv --disc-id=" + titleID + " --tt-id=" + gameID + " --name \"" + gameName + "\"", isSilent);
 
+      // TODO: Set this to multi-platform solution
       if (deleteISO)
       {
         if (!isSilent) { Console.WriteLine("Removing extracted patched rom directory..."); }
@@ -723,13 +724,28 @@ namespace RiivolutionIsoBuilder
       command.StartInfo.Arguments = arguments;
       command.StartInfo.UseShellExecute = false;
       command.StartInfo.RedirectStandardOutput = true;
-      command.StartInfo.WorkingDirectory = Path.GetDirectoryName(Application.ExecutablePath);
+      command.StartInfo.WorkingDirectory = AppContext.BaseDirectory;
       command.Start();
       while (!command.StandardOutput.EndOfStream && !isSilent)
       {
         Console.WriteLine(command.StandardOutput.ReadLine());
       }
       command.WaitForExit();
+    }
+
+    public string GetWITToolPath()
+    {
+
+      string toolName = RuntimeInformation.IsOSPlatform(OSPlatform.Windows)
+        ? "wit.exe"
+        : "wit";
+
+      string toolPath = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "tools", toolName));
+
+      if (!File.Exists(toolPath))
+        throw new FileNotFoundException($"The required external tool {toolName} was not found in the tools subdirectory");
+
+      return toolPath;
     }
   }
 }
