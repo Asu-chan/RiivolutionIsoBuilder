@@ -9,17 +9,21 @@
     <Nullable>enable</Nullable>
 
     <EtoVersion>2.13.0</EtoVersion>
-    <RuntimeIdentifiers>osx-x64;osx-arm64;linux-x64;linux-x86;win-x64;win-x86</RuntimeIdentifiers>
+    <RuntimeIdentifiers>osx-x64;osx-arm64;linux-x64;win-x64;win-x86</RuntimeIdentifiers>
   </PropertyGroup>
 
   <ItemGroup>
     <PackageReference Include="Eto.Forms" Version="$(EtoVersion)" />
-    <PackageReference Include="Eto.Platform.Gtk" Version="$(EtoVersion)" />
-    <PackageReference Include="Eto.Platform.Mac64" Version="$(EtoVersion)" />
+    <PackageReference Include="Eto.Platform.Gtk" 
+                      Version="$(EtoVersion)"
+                      Condition="'$(RuntimeIdentifier)' == 'linux-x64'" />
+    <PackageReference Include="Eto.Platform.Mac64"
+                  Version="$(EtoVersion)"
+                  Condition="'$(RuntimeIdentifier)' == 'osx-x64' Or '$(RuntimeIdentifier)' == 'osx-arm64'" />
   </ItemGroup>
 
   <ItemGroup Condition="'$(TargetFramework)' == 'net11.0-windows'">
-    <PackageReference Include="Eto.Platform.Wpf" Version="$(EtoVersion)" />
+    <PackageReference Include="Eto.Platform.Windows" Version="$(EtoVersion)" />
   </ItemGroup>
 
   <PropertyGroup Condition="'$(TargetFramework)' == 'net11.0-windows'">
@@ -37,7 +41,6 @@
     <ToolSourceDir Condition="'$(RuntimeIdentifier)' == 'osx-x64'">tools/osx-x64</ToolSourceDir>
     <ToolSourceDir Condition="'$(RuntimeIdentifier)' == 'osx-arm64'">tools/osx-arm64</ToolSourceDir>
     <ToolSourceDir Condition="'$(RuntimeIdentifier)' == 'linux-x64'">tools/linux-x64</ToolSourceDir>
-    <ToolSourceDir Condition="'$(RuntimeIdentifier)' == 'linux-x86'">tools/linux-x86</ToolSourceDir>
     <ToolSourceDir Condition="'$(RuntimeIdentifier)' == 'win-x64'">tools/win-x64</ToolSourceDir>
     <ToolSourceDir Condition="'$(RuntimeIdentifier)' == 'win-x86'">tools/win-x86</ToolSourceDir>
 
@@ -63,6 +66,29 @@
       DestinationFiles="@(ExternalToolFiles->'$(TargetDir)tools/%(RecursiveDir)%(Filename)%(Extension)')"
       SkipUnchangedFiles="true" />
   </Target>
+
+  <Target Name="CopyExternalToolsPublish"
+        AfterTargets="Publish"
+        Condition="'$(RuntimeIdentifier)' != ''">
+
+  <Error Condition="'$(ToolSourceDir)' == ''"
+         Text="No external tools folder configured for target runtime '$(RuntimeIdentifier)'." />
+
+  <Error Condition="!Exists('$(MSBuildProjectDirectory)/$(ToolSourceDir)/$(ToolName)')"
+         Text="Expected tool not found: $(MSBuildProjectDirectory)/$(ToolSourceDir)/$(ToolName)" />
+
+  <ItemGroup>
+    <ExternalToolFiles Include="$(MSBuildProjectDirectory)/$(ToolSourceDir)/**/*" />
+  </ItemGroup>
+
+  <MakeDir Directories="$(PublishDir)tools" />
+
+  <Copy
+    SourceFiles="@(ExternalToolFiles)"
+    DestinationFiles="@(ExternalToolFiles->'$(PublishDir)tools/%(RecursiveDir)%(Filename)%(Extension)')"
+    SkipUnchangedFiles="true" />
+
+</Target>
 
 </Project>
 
