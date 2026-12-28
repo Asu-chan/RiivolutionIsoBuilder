@@ -201,7 +201,7 @@ namespace RiivolutionIsoBuilder
       long time = DateTimeOffset.Now.ToUnixTimeMilliseconds();
 
       XmlDocument doc = new();
-      doc.LoadXml(System.IO.File.ReadAllText(path));
+      doc.LoadXml(File.ReadAllText(path));
       XmlNode wiidisc = doc.DocumentElement;
 
       //Console.WriteLine(wiidisc.Attributes["version"].Value);

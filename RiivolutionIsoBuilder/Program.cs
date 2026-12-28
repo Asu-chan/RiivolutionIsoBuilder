@@ -445,14 +445,9 @@ namespace RiivolutionIsoBuilder
 
       Dolpatcher dp = new(Path.Combine(extDir, "sys", "main.dol"), isSilent);
 
-      // TODO: Fix the copying mechanism
-      System.Diagnostics.Process copy = new();
-      copy.StartInfo.FileName = "cmd.exe";
-      copy.StartInfo.UseShellExecute = false;
-      copy.StartInfo.RedirectStandardOutput = true;
-      copy.StartInfo.WorkingDirectory = AppContext.BaseDirectory;
       foreach (Patch patch in patches)
       {
+        // NOTE: I am not sure what this is, so let's keep an eye open for this
         if (patch.root.StartsWith("\\"))
           patch.root = patch.root[1..];
 
@@ -460,6 +455,8 @@ namespace RiivolutionIsoBuilder
         Console.WriteLine("Got " + patch.filePatches.Count + " File Patches.");
         Console.WriteLine("Got " + patch.folderPatches.Count + " Folder Patches.");
         Console.WriteLine("Got " + patch.memoryPatches.Count + " Memory Patches.");
+
+        // File Patches
         foreach (DiscFile filePatch in patch.filePatches)
         {
           DoStringTIDReplacements(ref filePatch.external);
@@ -468,26 +465,21 @@ namespace RiivolutionIsoBuilder
           string extPath = Path.Combine(extDir, "files", filePatch.disc ?? string.Empty);
           //Console.WriteLine("Copying " + path + " to " + extPath);
 
-          if (filePatch.disc == null || filePatch.disc == "" || filePatch.create) // Avoid running useless copy commands for files that don't exist AND don't have the "created" flag enabled.
+          if (string.IsNullOrWhiteSpace(filePatch.disc) || filePatch.create) // Avoid running useless copy commands for files that don't exist AND don't have the "created" flag enabled.
           {
-            if (filePatch.disc != "" && filePatch.disc != null)
+            if (!string.IsNullOrWhiteSpace(filePatch.disc))
             {
-              if (!isSilent) Console.WriteLine("Copying " + patch.root + "\\" + filePatch.external);
-
-              copy.StartInfo.Arguments = "/C copy /b \"" + file + "\" \"" + extPath + "\"";
+              if (!isSilent) Console.WriteLine("Copying " + Path.Combine(patch.root, filePatch.external));
+              File.Copy(file, extPath, true);
             }
             else if (File.Exists(file))
             {
               if (!isSilent) Console.WriteLine("Searching manually for file named " + Path.GetFileName(file));
-              string foundFile = ProcessDirectory(extDir + "\\files\\", Path.GetFileName(file));
+              string foundFile = ProcessDirectory(Path.Combine(extDir, "files"), Path.GetFileName(file));
               if (foundFile != "")
               {
                 if (!isSilent) Console.WriteLine("Found file " + foundFile);
-                copy.StartInfo.Arguments = "/C copy /b \"" + file + "\" \"" + foundFile + "\"";
-
-                copy.Start();
-                if (!isSilent) Console.WriteLine(copy.StandardOutput.ReadToEnd());
-                copy.WaitForExit();
+                File.Copy(file, foundFile, true);
               }
               else
               {
@@ -497,26 +489,22 @@ namespace RiivolutionIsoBuilder
               if (!isSilent) { Console.WriteLine(""); } // Just for good-looking purposes.
               continue;
             }
-
-            copy.Start();
-            if (!isSilent) { Console.WriteLine(copy.StandardOutput.ReadToEnd()); } else { copy.StandardOutput.ReadToEnd(); }
-            copy.WaitForExit();
           }
         }
 
-        // TODO: Fix the folder mechanism
+        // Folder Patches
         foreach (Folder folderPatch in patch.folderPatches)
         {
           DoStringTIDReplacements(ref folderPatch.external);
 
-          string path = rootPath + patch.root + "\\" + folderPatch.external;
-          string extPath = extDir + "\\files" + ((folderPatch.disc == "root") ? "" : folderPatch.disc);
+          string path = Path.Combine(rootPath, patch.root, folderPatch.external);
+          string extPath = Path.Combine(extDir, "files", (folderPatch.disc == "root") ? string.Empty : folderPatch.disc!);
           //Console.WriteLine("Copying " + path + " to " + extPath);
 
           if (folderPatch.create && !Directory.Exists(extPath))
           {
             if (!isSilent) Console.WriteLine("Creating directory " + extPath);
-            RunCommand("cmd.exe", "/C mkdir \"" + extPath + "\"", isSilent);
+            Directory.CreateDirectory(extPath);
           }
 
           if (folderPatch.disc == null || folderPatch.disc == "" || Directory.Exists(extPath)) // Avoid running useless copy commands for folders that doesn't exist AND don't have the "created" flag enabled (this is used for region-specific folders in NewerSMBW, for example)
@@ -524,42 +512,30 @@ namespace RiivolutionIsoBuilder
             if (folderPatch.disc != "" && folderPatch.disc != null)
             {
               if (!isSilent) Console.WriteLine("Copying " + path + " to " + extPath);
-              string recursive = "";
-              if (folderPatch.recursive == true)
-              {
-                recursive = " /E";
-              }
-              copy.StartInfo.Arguments = "/C xcopy \"" + path + "\" \"" + extPath + "\"" + recursive + " /C /I /Y";
+              CopyDirectoryRecursive(path, extPath, folderPatch.recursive);
             }
             else if (Directory.Exists(path))
             {
               if (!isSilent) Console.WriteLine("Searching manually for files contained in " + path);
-              foreach (string file in Directory.GetFiles(path))
+              foreach (string fileName in Directory.GetFiles(path))
               {
-                if (!isSilent) Console.WriteLine("Searching for " + file);
-                string foundFile = ProcessDirectory(extDir + "\\files\\", Path.GetFileName(file));
+                if (!isSilent) Console.WriteLine("Searching for " + fileName);
+                string foundFile = ProcessDirectory(Path.Combine(extDir, "files"), Path.GetFileName(fileName));
                 if (foundFile != "")
                 {
                   if (!isSilent) Console.WriteLine("Found file " + foundFile);
-                  copy.StartInfo.Arguments = "/C copy /b \"" + file + "\" \"" + foundFile + "\"";
+                  File.Copy(fileName, foundFile, true);
 
-                  copy.Start();
-                  if (!isSilent) Console.WriteLine(copy.StandardOutput.ReadToEnd());
-                  copy.WaitForExit();
                 }
                 else
                 {
-                  if (!isSilent) Console.WriteLine("Cannot find file " + file + " in the disc\r\n");
+                  if (!isSilent) Console.WriteLine("Cannot find file " + fileName + " in the disc\r\n");
                   continue;
                 }
               }
               if (!isSilent) Console.WriteLine(""); // Just for good-looking purposes.
               continue;
             }
-
-            copy.Start();
-            if (!isSilent) { Console.WriteLine(copy.StandardOutput.ReadToEnd()); } else { copy.StandardOutput.ReadToEnd(); }
-            copy.WaitForExit();
           }
         }
 
@@ -593,20 +569,41 @@ namespace RiivolutionIsoBuilder
 
       if (!skipAllDone)
       {
-        if (disc.hasSaveGamePatches)
+        try
         {
-          MessageBox.Show("WARNING: This mod uses savegame patches, which can't be integrated into an ISO/WBFS.\r\n" +
-              "This isn't a problem for most mods, but by default the same save slot as the game you're modding will be used for the mod you're trying to build.\r\n" +
-              "THIS PROBLEM CAN BE AVOIDED BY CHANGING THE TITLEID OF YOUR MOD, SEE HELP PAGE (-h or --help) FOR MORE INFO\r\n\r\n" +
-              "However, some mods use this kind of patch to have the default save file changed."/*" If this is your case, ask for support on discord at Asu-chan#2929"*/, "Memory Patches Warning", MessageBoxButtons.OK, MessageBoxType.Warning);
-        }
+          if (disc.hasSaveGamePatches)
+          {
+            MessageBox.Show("WARNING: This mod uses savegame patches, which can't be integrated into an ISO/WBFS.\r\n" +
+                "This isn't a problem for most mods, but by default the same save slot as the game you're modding will be used for the mod you're trying to build.\r\n" +
+                "THIS PROBLEM CAN BE AVOIDED BY CHANGING THE TITLEID OF YOUR MOD, SEE HELP PAGE (-h or --help) FOR MORE INFO\r\n\r\n" +
+                "However, some mods use this kind of patch to have the default save file changed."/*" If this is your case, ask for support on discord at Asu-chan#2929"*/, "Memory Patches Warning", MessageBoxButtons.OK, MessageBoxType.Warning);
+          }
 
-        if (disc.badMemPatches)
+          if (disc.badMemPatches)
+          {
+            MessageBox.Show("WARNING: Due to some memory patches being applied under 0x80004000, your game may not work on USB Loaders.\r\n\r\n" +
+                "This does NOT necessarely mean that any error occured; If you play your patched rom on Dolphin Emulator you should be fine.\r\n\r\n" +
+                "A fix for this is planned, but it's no easy task so don't expect it to see the light of the day too quickly.\r\n\r\n" +
+                "If you can, ask your mod's maker to put their code hacks in a different place.", "Memory Patches Warning", MessageBoxButtons.OK, MessageBoxType.Warning);
+          }
+        }
+        catch (Exception)
         {
-          MessageBox.Show("WARNING: Due to some memory patches being applied under 0x80004000, your game may not work on USB Loaders.\r\n\r\n" +
-              "This does NOT necessarely mean that any error occured; If you play your patched rom on Dolphin Emulator you should be fine.\r\n\r\n" +
-              "A fix for this is planned, but it's no easy task so don't expect it to see the light of the day too quickly.\r\n\r\n" +
-              "If you can, ask your mod's maker to put their code hacks in a different place.", "Memory Patches Warning", MessageBoxButtons.OK, MessageBoxType.Warning);
+          if (disc.hasSaveGamePatches)
+          {
+            Console.WriteLine("WARNING: This mod uses savegame patches, which can't be integrated into an ISO/WBFS.\r\n" +
+                "This isn't a problem for most mods, but by default the same save slot as the game you're modding will be used for the mod you're trying to build.\r\n" +
+                "THIS PROBLEM CAN BE AVOIDED BY CHANGING THE TITLEID OF YOUR MOD, SEE HELP PAGE (-h or --help) FOR MORE INFO\r\n\r\n" +
+                "However, some mods use this kind of patch to have the default save file changed.");
+          }
+
+          if (disc.badMemPatches)
+          {
+            Console.WriteLine("WARNING: Due to some memory patches being applied under 0x80004000, your game may not work on USB Loaders.\r\n\r\n" +
+                "This does NOT necessarely mean that any error occured; If you play your patched rom on Dolphin Emulator you should be fine.\r\n\r\n" +
+                "A fix for this is planned, but it's no easy task so don't expect it to see the light of the day too quickly.\r\n\r\n" +
+                "If you can, ask your mod's maker to put their code hacks in a different place.");
+          }
         }
       }
 
@@ -646,11 +643,10 @@ namespace RiivolutionIsoBuilder
 
       RunCommand(WITToolPath, "copy \"" + extDir + "\" \"" + outPath + "\" -ovv --disc-id=" + titleID + " --tt-id=" + gameID + " --name \"" + gameName + "\"", isSilent);
 
-      // TODO: Set this to multi-platform solution
       if (deleteISO)
       {
         if (!isSilent) { Console.WriteLine("Removing extracted patched rom directory..."); }
-        RunCommand("cmd.exe", "/C rmdir \"" + extDir + "\" /s /q", isSilent);
+        Directory.Delete(extDir, recursive: true);
         if (!isSilent) { Console.WriteLine("Removed sucessfully"); }
       }
 
@@ -746,6 +742,34 @@ namespace RiivolutionIsoBuilder
         throw new FileNotFoundException($"The required external tool {toolName} was not found in the tools subdirectory");
 
       return toolPath;
+    }
+
+    static void CopyDirectoryRecursive(string source, string destination, bool recursive)
+    {
+      Directory.CreateDirectory(destination);
+
+      var searchOption = recursive
+          ? SearchOption.AllDirectories
+          : SearchOption.TopDirectoryOnly;
+
+      if (recursive)
+      {
+        foreach (string directory in Directory.GetDirectories(
+                     source, "*", SearchOption.AllDirectories))
+        {
+          string relativePath = Path.GetRelativePath(source, directory);
+          Directory.CreateDirectory(Path.Combine(destination, relativePath));
+        }
+      }
+
+      foreach (string file in Directory.GetFiles(source, "*", searchOption))
+      {
+        string relativePath = Path.GetRelativePath(source, file);
+        string destinationFile = Path.Combine(destination, relativePath);
+
+        Directory.CreateDirectory(Path.GetDirectoryName(destinationFile)!);
+        File.Copy(file, destinationFile, overwrite: true);
+      }
     }
   }
 }
