@@ -10,18 +10,34 @@ namespace RiivolutionIsoBuilder
     [STAThread]
     static void Main(string[] args)
     {
-
-      // This detects the best way to open a form
       using Application app = new(Eto.Platform.Detect);
 
-      Console.WriteLine("Asu's Riivolution ISO Builder - Linux Version - v1.0.0 - Build Date: " + Properties.Resources.BuildDate);
-      // Console.WriteLine("Special Beta Test Build - Please build all the mods you can think of with this ISO Builder and report me any bugs on discord: Asu-chan#2929\r\n\r\n");
-      RiivolutionUniversalISOBuilder ruib = new();
-      ruib.Main(args);
+      app.Initialized += (_, _) =>
+      {
+        _ = Task.Run(() =>
+          {
+            try
+            {
+              ConsoleProgram console = new();
+              console.Main(args);
+            }
+            catch (Exception ex)
+            {
+              Console.Error.WriteLine(ex);
+            }
+            finally
+            {
+              app.AsyncInvoke(() => app.Quit());
+            }
+          });
+      };
+
+      // Keep the GTK event loop running on the main thread.
+      app.Run();
     }
   }
 
-  public class RiivolutionUniversalISOBuilder
+  public class ConsoleProgram
   {
     public void Main(string[] args)
     {
@@ -576,18 +592,24 @@ namespace RiivolutionIsoBuilder
         {
           if (disc.hasSaveGamePatches)
           {
-            MessageBox.Show("WARNING: This mod uses savegame patches, which can't be integrated into an ISO/WBFS.\r\n" +
-                "This isn't a problem for most mods, but by default the same save slot as the game you're modding will be used for the mod you're trying to build.\r\n" +
-                "THIS PROBLEM CAN BE AVOIDED BY CHANGING THE TITLEID OF YOUR MOD, SEE HELP PAGE (-h or --help) FOR MORE INFO\r\n\r\n" +
-                "However, some mods use this kind of patch to have the default save file changed."/*" If this is your case, ask for support on discord at Asu-chan#2929"*/, "Memory Patches Warning", MessageBoxButtons.OK, MessageBoxType.Warning);
+            Application.Instance.Invoke(() =>
+            {
+              MessageBox.Show("WARNING: This mod uses savegame patches, which can't be integrated into an ISO/WBFS.\r\n" +
+                  "This isn't a problem for most mods, but by default the same save slot as the game you're modding will be used for the mod you're trying to build.\r\n" +
+                  "THIS PROBLEM CAN BE AVOIDED BY CHANGING THE TITLEID OF YOUR MOD, SEE HELP PAGE (-h or --help) FOR MORE INFO\r\n\r\n" +
+                  "However, some mods use this kind of patch to have the default save file changed."/*" If this is your case, ask for support on discord at Asu-chan#2929"*/, "Memory Patches Warning", MessageBoxButtons.OK, MessageBoxType.Warning);
+            });
           }
 
           if (disc.badMemPatches)
           {
-            MessageBox.Show("WARNING: Due to some memory patches being applied under 0x80004000, your game may not work on USB Loaders.\r\n\r\n" +
-                "This does NOT necessarely mean that any error occured; If you play your patched rom on Dolphin Emulator you should be fine.\r\n\r\n" +
-                "A fix for this is planned, but it's no easy task so don't expect it to see the light of the day too quickly.\r\n\r\n" +
-                "If you can, ask your mod's maker to put their code hacks in a different place.", "Memory Patches Warning", MessageBoxButtons.OK, MessageBoxType.Warning);
+            Application.Instance.Invoke(() =>
+            {
+              MessageBox.Show("WARNING: Due to some memory patches being applied under 0x80004000, your game may not work on USB Loaders.\r\n\r\n" +
+                  "This does NOT necessarely mean that any error occured; If you play your patched rom on Dolphin Emulator you should be fine.\r\n\r\n" +
+                  "A fix for this is planned, but it's no easy task so don't expect it to see the light of the day too quickly.\r\n\r\n" +
+                  "If you can, ask your mod's maker to put their code hacks in a different place.", "Memory Patches Warning", MessageBoxButtons.OK, MessageBoxType.Warning);
+            });
           }
         }
         catch (Exception)

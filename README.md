@@ -7,9 +7,16 @@ Please do NOT send me messages for support. If a mod doesn't work, it likely won
 Mods that use code hacks are known to cause issues with USB Loaders, and on Dolphin if any Gecko code is enabled.
 
 # Usage
-./RiivolutionIsoBuilder [options]
 
-./RiivolutionIsoBuilder
+## Windows
+RiivolutionIsoBuilder.exe [options]
+
+RiivolutionIsoBuilder.exe
+
+## Linux / MacOS
+RiivolutionIsoBuilder [options]
+
+RiivolutionIsoBuilder
 
 (Note: In the 2nd and 3rd cases, you will be asked for the file paths.)
 
