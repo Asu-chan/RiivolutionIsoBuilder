@@ -74,7 +74,7 @@ namespace RiivolutionIsoBuilder
     }
   }
 
-  public class File
+  public class DiscFile
   {
     public string disc;
     public string external;
@@ -84,7 +84,7 @@ namespace RiivolutionIsoBuilder
     public uint fileOffset;
     public uint length;
 
-    public File()
+    public DiscFile()
     {
       disc = "";
       external = "";
@@ -157,7 +157,7 @@ namespace RiivolutionIsoBuilder
 
     //std::shared_ptr<FileDataLoader> m_file_data_loader;
 
-    public List<File> filePatches;
+    public List<DiscFile> filePatches;
     public List<Folder> folderPatches;
     public List<Savegame> savegamesPatches;
     public List<Memory> memoryPatches;
@@ -324,7 +324,7 @@ namespace RiivolutionIsoBuilder
           string patchName = patchSubnode.Name;
           if (patchName == "file")
           {
-            File file = new()
+            DiscFile file = new()
             {
               disc = patchSubnode.Attributes["disc"].Value().Replace("/", "\\"),
               external = patchSubnode.Attributes["external"].Value().Replace("/", "\\")

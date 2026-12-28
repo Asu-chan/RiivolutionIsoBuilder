@@ -14,11 +14,11 @@ Mods that use code hacks are known to cause issues with USB Loaders, and on Dolp
 (Note: In the 2nd and 3rd cases, you will be asked for the file paths.)
 
 # Options
---input-rom               -\> Sets the input rom file to the given filepath
+--input-rom               -\> Sets the input rom file to the given filepath (Only .wbfs and .iso are supported)
 
 --input-xml               -\> Sets the input Riivolution patch xml file to the given filepath
 
---output                  -\> Sets the output rom file to the given filepath
+--output                  -\> Sets the output rom file to the given filepath (Only .wbfs and .iso are supported)
 
 --silent                  -\> Prevents from displaying any console outputs apart from the necessary ones
 

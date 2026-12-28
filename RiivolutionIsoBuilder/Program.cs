@@ -21,7 +21,7 @@ namespace RiivolutionIsoBuilder
     public void Main(string[] args)
     {
       string ISOPath = "", xmlPath = "", outPath = "", singleChoice = "Ask", newTitleID = "", newGameName = "";
-      bool isSilent = false, deleteISO = true, isThereDefinedPaths = false, skipAllDone = false;
+      bool isSilent = false, deleteISO = true, skipAllDone = false;
       int ignoreLevel = 0;
       if (args.Length > 0) // Arguments
       {
@@ -31,9 +31,9 @@ namespace RiivolutionIsoBuilder
           Console.WriteLine("Usage: RiivolutionIsoBuilder [options]");
           Console.WriteLine("       RiivolutionIsoBuilder");
           Console.WriteLine("       You will be asked for missing filepath if not given through the options.\r\n\r\n");
-          Console.WriteLine("Options: --input-rom               -> Sets the input rom file to the given filepath");
+          Console.WriteLine("Options: --input-rom               -> Sets the input rom file to the given filepath (Only .wbfs and .iso are supported)");
           Console.WriteLine("         --input-xml               -> Sets the input Riivolution patch xml file to the given filepath");
-          Console.WriteLine("         --output                  -> Sets the output rom file to the given filepath");
+          Console.WriteLine("         --output                  -> Sets the output rom file to the given filepath (Only .wbfs and .iso are supported)");
           Console.WriteLine("         --silent                  -> Prevents from displaying any console outputs apart from the necessary ones");
           Console.WriteLine("         --always-single-choice    -> Enables any option that only has one choice");
           Console.WriteLine("         --never-single-choice     -> Disable any option that only has one choice");
@@ -43,6 +43,48 @@ namespace RiivolutionIsoBuilder
           Console.WriteLine("         --ignore-warnings         -> If the builder hits any warning, it'll be ignored and building will proceed [USE IF YOU KNOW WHAT YOU ARE DOING]");
           Console.WriteLine("         --ignore-errors           -> If the builder hits any error or warning, it'll be ignored and building will proceed [USE IF YOU KNOW WHAT YOU ARE DOING]");
           return;
+        }
+
+        if (args.Contains("--input-rom"))
+        {
+          string inputPath = args[Array.IndexOf(args, "--input-rom") + 1].Trim();
+          if (inputPath.EndsWith(".iso") || inputPath.EndsWith(".wbfs"))
+          {
+            string fullPath = Path.GetFullPath(inputPath);
+            if (File.Exists(fullPath))
+              ISOPath = fullPath;
+            else
+              Console.WriteLine("Input rom file does not exist");
+          }
+          else
+            Console.WriteLine("Invalid input rom file");
+        }
+
+        if (args.Contains("--input-xml"))
+        {
+          string inputPath = args[Array.IndexOf(args, "--input-xml") + 1].Trim();
+          if (inputPath.EndsWith(".xml"))
+          {
+            string fullPath = Path.GetFullPath(inputPath);
+            if (File.Exists(fullPath))
+              xmlPath = fullPath;
+            else
+              Console.WriteLine("Input xml file does not exist");
+          }
+          else
+            Console.WriteLine("Invalid input xml file");
+        }
+
+        if (args.Contains("--output"))
+        {
+          string outputPath = args[Array.IndexOf(args, "--output") + 1].Trim();
+          if (outputPath.EndsWith(".iso") || outputPath.EndsWith(".wbfs"))
+          {
+            string fullPath = Path.GetFullPath(outputPath);
+            outPath = fullPath;
+          }
+          else
+            Console.WriteLine("Invalid output rom file");
         }
 
         if (args.Contains("--silent"))
@@ -95,33 +137,13 @@ namespace RiivolutionIsoBuilder
           Console.WriteLine("Ignore Warnings: true");
           ignoreLevel = 1;
         }
-
-        // TODO: Change this system to something more reliable
-
-        if (args[0].Contains(".iso") || args[0].Contains(".wbfs"))
-        {
-          ISOPath = args[0];
-          xmlPath = args[1];
-          outPath = args[2];
-          isThereDefinedPaths = true;
-        }
-
-        if (isThereDefinedPaths) // Paths are already defined? Directly do the stuff.
-        {
-          if (!System.IO.File.Exists(ISOPath) || !System.IO.File.Exists(xmlPath))
-          {
-            Console.WriteLine("Can't find ISO or XML file: No such file or directory.");
-          }
-
-          DoStuff(ISOPath, xmlPath, outPath, singleChoice, newTitleID, newGameName, isSilent, deleteISO, ignoreLevel, skipAllDone);
-          return;
-        }
       }
-      if (args.Length == 0 || !isThereDefinedPaths) // No paths defined? Ask for them.
-      {
-        FileFilter[] dialogFilters;
-        string? path;
 
+      FileFilter[] dialogFilters;
+      string? path;
+
+      if (string.IsNullOrWhiteSpace(ISOPath))
+      {
         // First dialog: Open the rom file
         Console.WriteLine("Please select an ISO/WBFS file to patch.");
 
@@ -131,6 +153,7 @@ namespace RiivolutionIsoBuilder
           new("All files", "*")
         ];
 
+
         path = FileDialogBuilder.FileDialogManager(FileDialogBuilder.FileDialogType.OPEN_FILE, "", dialogFilters);
         if (string.IsNullOrWhiteSpace(path))
         {
@@ -139,7 +162,10 @@ namespace RiivolutionIsoBuilder
         }
 
         ISOPath = path;
+      }
 
+      if (string.IsNullOrWhiteSpace(xmlPath))
+      {
         //Second Dialog: Open the XML File
         Console.WriteLine("Please select a Riivolution XML file.");
 
@@ -156,8 +182,10 @@ namespace RiivolutionIsoBuilder
         }
 
         xmlPath = path;
+      }
 
-
+      if (string.IsNullOrWhiteSpace(outPath))
+      {
         // Last dialog: Save the output rom file
         Console.WriteLine("Please select an ISO/WBFS file to patch.");
 
@@ -429,7 +457,7 @@ namespace RiivolutionIsoBuilder
         Console.WriteLine("Got " + patch.filePatches.Count + " File Patches.");
         Console.WriteLine("Got " + patch.folderPatches.Count + " Folder Patches.");
         Console.WriteLine("Got " + patch.memoryPatches.Count + " Memory Patches.");
-        foreach (File filePatch in patch.filePatches)
+        foreach (DiscFile filePatch in patch.filePatches)
         {
           DoStringTIDReplacements(ref filePatch.external);
 
