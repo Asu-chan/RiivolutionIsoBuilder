@@ -515,7 +515,7 @@ namespace RiivolutionIsoBuilder
             if (folderPatch.disc != "" && folderPatch.disc != null)
             {
               if (!isSilent) Console.WriteLine("Copying " + path + " to " + extPath);
-              CopyDirectoryRecursive(path, extPath, folderPatch.recursive);
+              CopyDirectoryRecursive(path, extPath, folderPatch.recursive, isSilent);
             }
             else if (Directory.Exists(path))
             {
@@ -747,7 +747,7 @@ namespace RiivolutionIsoBuilder
       return toolPath;
     }
 
-    static void CopyDirectoryRecursive(string source, string destination, bool recursive)
+    static void CopyDirectoryRecursive(string source, string destination, bool recursive, bool isSilent)
     {
       Directory.CreateDirectory(destination);
 
@@ -772,6 +772,7 @@ namespace RiivolutionIsoBuilder
 
         Directory.CreateDirectory(Path.GetDirectoryName(destinationFile)!);
         File.Copy(file, destinationFile, overwrite: true);
+        if (!isSilent) Console.WriteLine("Writing file " + file + " in " + destinationFile);
       }
     }
   }
