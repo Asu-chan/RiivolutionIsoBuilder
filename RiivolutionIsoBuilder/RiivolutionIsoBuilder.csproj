@@ -1,90 +1,94 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
-<Project ToolsVersion="15.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
-  <Import Project="$(MSBuildExtensionsPath)\$(MSBuildToolsVersion)\Microsoft.Common.props" Condition="Exists('$(MSBuildExtensionsPath)\$(MSBuildToolsVersion)\Microsoft.Common.props')" />
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
   <PropertyGroup>
-    <Configuration Condition=" '$(Configuration)' == '' ">Debug</Configuration>
-    <Platform Condition=" '$(Platform)' == '' ">AnyCPU</Platform>
-    <ProjectGuid>{8CA72FA3-7605-411E-87F1-E7E9CE976A90}</ProjectGuid>
+    <TargetFrameworks>net11.0;net11.0-windows</TargetFrameworks>
     <OutputType>Exe</OutputType>
     <RootNamespace>RiivolutionIsoBuilder</RootNamespace>
     <AssemblyName>RiivolutionIsoBuilder</AssemblyName>
-    <TargetFrameworkVersion>v4.7.2</TargetFrameworkVersion>
-    <FileAlignment>512</FileAlignment>
-    <AutoGenerateBindingRedirects>true</AutoGenerateBindingRedirects>
-    <Deterministic>true</Deterministic>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+
+    <EtoVersion>2.13.0</EtoVersion>
+    <RuntimeIdentifiers>osx-x64;osx-arm64;linux-x64;win-x64;win-x86</RuntimeIdentifiers>
   </PropertyGroup>
-  <PropertyGroup Condition=" '$(Configuration)|$(Platform)' == 'Debug|AnyCPU' ">
-    <PlatformTarget>AnyCPU</PlatformTarget>
-    <DebugSymbols>true</DebugSymbols>
-    <DebugType>full</DebugType>
-    <Optimize>false</Optimize>
-    <OutputPath>bin\Debug\</OutputPath>
-    <DefineConstants>DEBUG;TRACE</DefineConstants>
-    <ErrorReport>prompt</ErrorReport>
-    <WarningLevel>4</WarningLevel>
+
+  <ItemGroup>
+    <PackageReference Include="Eto.Forms" Version="$(EtoVersion)" />
+    <PackageReference Include="Eto.Platform.Gtk" 
+                      Version="$(EtoVersion)"
+                      Condition="'$(RuntimeIdentifier)' == 'linux-x64'" />
+    <PackageReference Include="Eto.Platform.Mac64"
+                  Version="$(EtoVersion)"
+                  Condition="'$(RuntimeIdentifier)' == 'osx-x64' Or '$(RuntimeIdentifier)' == 'osx-arm64'" />
+  </ItemGroup>
+
+  <ItemGroup Condition="'$(TargetFramework)' == 'net11.0-windows'">
+    <PackageReference Include="Eto.Platform.Windows" Version="$(EtoVersion)" />
+  </ItemGroup>
+
+  <PropertyGroup Condition="'$(TargetFramework)' == 'net11.0-windows'">
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
   </PropertyGroup>
-  <PropertyGroup Condition=" '$(Configuration)|$(Platform)' == 'Release|AnyCPU' ">
-    <PlatformTarget>AnyCPU</PlatformTarget>
-    <DebugType>pdbonly</DebugType>
-    <Optimize>true</Optimize>
-    <OutputPath>bin\Release\</OutputPath>
-    <DefineConstants>TRACE</DefineConstants>
-    <ErrorReport>prompt</ErrorReport>
-    <WarningLevel>4</WarningLevel>
-  </PropertyGroup>
-  <ItemGroup>
-    <Reference Include="Microsoft.WindowsAPICodePack, Version=1.1.2.0, Culture=neutral, processorArchitecture=MSIL">
-      <HintPath>..\packages\WindowsAPICodePack-Core.1.1.2\lib\Microsoft.WindowsAPICodePack.dll</HintPath>
-    </Reference>
-    <Reference Include="Microsoft.WindowsAPICodePack.Shell, Version=1.1.0.0, Culture=neutral, processorArchitecture=MSIL">
-      <HintPath>..\packages\WindowsAPICodePack-Shell.1.1.1\lib\Microsoft.WindowsAPICodePack.Shell.dll</HintPath>
-    </Reference>
-    <Reference Include="System" />
-    <Reference Include="System.Core" />
-    <Reference Include="System.Windows.Forms" />
-    <Reference Include="System.Xml.Linq" />
-    <Reference Include="System.Data.DataSetExtensions" />
-    <Reference Include="Microsoft.CSharp" />
-    <Reference Include="System.Data" />
-    <Reference Include="System.Net.Http" />
-    <Reference Include="System.Xml" />
-    <Reference Include="System.Xml.ReaderWriter, Version=4.1.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a, processorArchitecture=MSIL">
-      <HintPath>..\packages\System.Xml.ReaderWriter.4.3.1\lib\net46\System.Xml.ReaderWriter.dll</HintPath>
-      <Private>True</Private>
-      <Private>True</Private>
-    </Reference>
-  </ItemGroup>
-  <ItemGroup>
-    <Compile Include="Dolpatcher.cs" />
-    <Compile Include="Extensions.cs" />
-    <Compile Include="Program.cs" />
-    <Compile Include="Properties\AssemblyInfo.cs" />
-    <Compile Include="Properties\Resources.Designer.cs">
-      <AutoGen>True</AutoGen>
-      <DesignTime>True</DesignTime>
-      <DependentUpon>Resources.resx</DependentUpon>
-    </Compile>
-    <Compile Include="RiivoDisc.cs" />
-  </ItemGroup>
-  <ItemGroup>
-    <None Include="App.config" />
-    <None Include="packages.config" />
-  </ItemGroup>
-  <ItemGroup>
-    <EmbeddedResource Include="Properties\Resources.resx">
-      <Generator>ResXFileCodeGenerator</Generator>
-      <LastGenOutput>Resources.Designer.cs</LastGenOutput>
-    </EmbeddedResource>
-  </ItemGroup>
-  <ItemGroup>
-    <None Include="Resources\BuildDate.txt" />
-  </ItemGroup>
-  <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />
+
+  <Target Name="WriteBuildDate" BeforeTargets="BeforeBuild">
+    <WriteLinesToFile
+      File="$(ProjectDir)Resources/BuildDate.txt"
+      Lines="$([System.DateTime]::UtcNow.ToString('yyyy-MM-dd_HH-mm-ss'))"
+      Overwrite="true" />
+  </Target>
+
   <PropertyGroup>
-    <PostBuildEvent>
-    </PostBuildEvent>
+    <ToolSourceDir Condition="'$(RuntimeIdentifier)' == 'osx-x64'">tools/osx</ToolSourceDir>
+    <ToolSourceDir Condition="'$(RuntimeIdentifier)' == 'osx-arm64'">tools/osx</ToolSourceDir>
+    <ToolSourceDir Condition="'$(RuntimeIdentifier)' == 'linux-x64'">tools/linux-x64</ToolSourceDir>
+    <ToolSourceDir Condition="'$(RuntimeIdentifier)' == 'win-x64'">tools/win-x64</ToolSourceDir>
+    <ToolSourceDir Condition="'$(RuntimeIdentifier)' == 'win-x86'">tools/win-x86</ToolSourceDir>
+
+    <ToolName Condition="'$(RuntimeIdentifier)' == 'win-x64' or '$(RuntimeIdentifier)' == 'win-x86'">wit.exe</ToolName>
+    <ToolName Condition="'$(RuntimeIdentifier)' != 'win-x64' and '$(RuntimeIdentifier)' != 'win-x86'">wit</ToolName>
   </PropertyGroup>
-  <PropertyGroup>
-    <PreBuildEvent>echo %25date%25 %25time:~0,-3%25 &gt; "$(ProjectDir)\Resources\BuildDate.txt"</PreBuildEvent>
-  </PropertyGroup>
+
+  <Target Name="CopyExternalTools" AfterTargets="Build">
+    <Error Condition="'$(RuntimeIdentifier)' == ''"
+           Text="Set a target runtime, for example with -r linux-x64." />
+    <Error Condition="'$(ToolSourceDir)' == ''"
+           Text="No external tools folder configured for target runtime '$(RuntimeIdentifier)'." />
+    <Error Condition="!Exists('$(MSBuildProjectDirectory)/$(ToolSourceDir)/$(ToolName)')"
+           Text="Expected tool not found: $(MSBuildProjectDirectory)/$(ToolSourceDir)/$(ToolName)" />
+
+    <ItemGroup>
+      <ExternalToolFiles Include="$(MSBuildProjectDirectory)/$(ToolSourceDir)/**/*" />
+    </ItemGroup>
+
+    <MakeDir Directories="$(TargetDir)tools" />
+    <Copy
+      SourceFiles="@(ExternalToolFiles)"
+      DestinationFiles="@(ExternalToolFiles->'$(TargetDir)tools/%(RecursiveDir)%(Filename)%(Extension)')"
+      SkipUnchangedFiles="true" />
+  </Target>
+
+  <Target Name="CopyExternalToolsPublish"
+        AfterTargets="Publish"
+        Condition="'$(RuntimeIdentifier)' != ''">
+
+  <Error Condition="'$(ToolSourceDir)' == ''"
+         Text="No external tools folder configured for target runtime '$(RuntimeIdentifier)'." />
+
+  <Error Condition="!Exists('$(MSBuildProjectDirectory)/$(ToolSourceDir)/$(ToolName)')"
+         Text="Expected tool not found: $(MSBuildProjectDirectory)/$(ToolSourceDir)/$(ToolName)" />
+
+  <ItemGroup>
+    <ExternalToolFiles Include="$(MSBuildProjectDirectory)/$(ToolSourceDir)/**/*" />
+  </ItemGroup>
+
+  <MakeDir Directories="$(PublishDir)tools" />
+
+  <Copy
+    SourceFiles="@(ExternalToolFiles)"
+    DestinationFiles="@(ExternalToolFiles->'$(PublishDir)tools/%(RecursiveDir)%(Filename)%(Extension)')"
+    SkipUnchangedFiles="true" />
+
+</Target>
+
 </Project>
+
