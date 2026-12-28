@@ -1,52 +1,68 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
-    <TargetFramework>net11.0</TargetFramework>
+    <TargetFrameworks>net11.0;net11.0-windows</TargetFrameworks>
     <OutputType>Exe</OutputType>
     <RootNamespace>RiivolutionIsoBuilder</RootNamespace>
     <AssemblyName>RiivolutionIsoBuilder</AssemblyName>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
+
+    <EtoVersion>2.13.0</EtoVersion>
+    <RuntimeIdentifiers>osx-x64;osx-arm64;linux-x64;linux-x86;win-x64;win-x86</RuntimeIdentifiers>
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="Eto.Forms" Version="2.13.0" />
+    <PackageReference Include="Eto.Forms" Version="$(EtoVersion)" />
+    <PackageReference Include="Eto.Platform.Gtk" Version="$(EtoVersion)" />
+    <PackageReference Include="Eto.Platform.Mac64" Version="$(EtoVersion)" />
   </ItemGroup>
 
-  <Target Name="PreBuild" BeforeTargets="PreBuildEvent">
-    <Message Text="Pre-build event executing: Writing date." Importance="high" />
-    <Exec Command="date +%Y-%m-%d_%H-%M-%S > &quot;$(ProjectDir)Resources\BuildDate.txt&quot;" />
+  <ItemGroup Condition="'$(TargetFramework)' == 'net11.0-windows'">
+    <PackageReference Include="Eto.Platform.Wpf" Version="$(EtoVersion)" />
+  </ItemGroup>
+
+  <PropertyGroup Condition="'$(TargetFramework)' == 'net11.0-windows'">
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+  </PropertyGroup>
+
+  <Target Name="WriteBuildDate" BeforeTargets="BeforeBuild">
+    <WriteLinesToFile
+      File="$(ProjectDir)Resources/BuildDate.txt"
+      Lines="$([System.DateTime]::UtcNow.ToString('yyyy-MM-dd_HH-mm-ss'))"
+      Overwrite="true" />
   </Target>
 
-<Target Name="CopyExternalTools" AfterTargets="Build">
   <PropertyGroup>
-    <ToolSourceDir Condition="'$(NETCoreSdkRuntimeIdentifier)' == 'win-x64'">tools/windows-x64</ToolSourceDir>
-    <ToolSourceDir Condition="'$(NETCoreSdkRuntimeIdentifier)' == 'win-x86'">tools/windows-x86</ToolSourceDir>
-    <ToolSourceDir Condition="'$(NETCoreSdkRuntimeIdentifier)' == 'linux-x64'">tools/linux-x64</ToolSourceDir>
-    <ToolSourceDir Condition="'$(NETCoreSdkRuntimeIdentifier)' == 'linux-x86'">tools/linux-x86</ToolSourceDir>
-    <ToolSourceDir Condition="$([System.String]::Copy('$(NETCoreSdkRuntimeIdentifier)').StartsWith('osx-'))">tools/macos</ToolSourceDir>
+    <ToolSourceDir Condition="'$(RuntimeIdentifier)' == 'osx-x64'">tools/osx-x64</ToolSourceDir>
+    <ToolSourceDir Condition="'$(RuntimeIdentifier)' == 'osx-arm64'">tools/osx-arm64</ToolSourceDir>
+    <ToolSourceDir Condition="'$(RuntimeIdentifier)' == 'linux-x64'">tools/linux-x64</ToolSourceDir>
+    <ToolSourceDir Condition="'$(RuntimeIdentifier)' == 'linux-x86'">tools/linux-x86</ToolSourceDir>
+    <ToolSourceDir Condition="'$(RuntimeIdentifier)' == 'win-x64'">tools/win-x64</ToolSourceDir>
+    <ToolSourceDir Condition="'$(RuntimeIdentifier)' == 'win-x86'">tools/win-x86</ToolSourceDir>
 
-    <ToolName Condition="$([System.String]::Copy('$(NETCoreSdkRuntimeIdentifier)').StartsWith('win-'))">wit.exe</ToolName>
-    <ToolName Condition="'$(ToolName)' == ''">wit</ToolName>
+    <ToolName Condition="'$(RuntimeIdentifier)' == 'win-x64' or '$(RuntimeIdentifier)' == 'win-x86'">wit.exe</ToolName>
+    <ToolName Condition="'$(RuntimeIdentifier)' != 'win-x64' and '$(RuntimeIdentifier)' != 'win-x86'">wit</ToolName>
   </PropertyGroup>
 
-  <Error Condition="'$(ToolSourceDir)' == ''"
-         Text="No external tools folder is configured for build host '$(NETCoreSdkRuntimeIdentifier)'." />
+  <Target Name="CopyExternalTools" AfterTargets="Build">
+    <Error Condition="'$(RuntimeIdentifier)' == ''"
+           Text="Set a target runtime, for example with -r linux-x64." />
+    <Error Condition="'$(ToolSourceDir)' == ''"
+           Text="No external tools folder configured for target runtime '$(RuntimeIdentifier)'." />
+    <Error Condition="!Exists('$(MSBuildProjectDirectory)/$(ToolSourceDir)/$(ToolName)')"
+           Text="Expected tool not found: $(MSBuildProjectDirectory)/$(ToolSourceDir)/$(ToolName)" />
 
-  <Error Condition="!Exists('$(MSBuildProjectDirectory)/$(ToolSourceDir)/$(ToolName)')"
-         Text="Expected tool not found: $(MSBuildProjectDirectory)/$(ToolSourceDir)/$(ToolName)" />
+    <ItemGroup>
+      <ExternalToolFiles Include="$(MSBuildProjectDirectory)/$(ToolSourceDir)/**/*" />
+    </ItemGroup>
 
-  <ItemGroup>
-    <ExternalToolFiles Include="$(MSBuildProjectDirectory)/$(ToolSourceDir)/**/*" />
-  </ItemGroup>
-
-  <MakeDir Directories="$(TargetDir)tools" />
-
-  <Copy SourceFiles="@(ExternalToolFiles)"
-        DestinationFiles="@(ExternalToolFiles->'$(TargetDir)tools/%(RecursiveDir)%(Filename)%(Extension)')"
-        SkipUnchangedFiles="true" />
-</Target>
+    <MakeDir Directories="$(TargetDir)tools" />
+    <Copy
+      SourceFiles="@(ExternalToolFiles)"
+      DestinationFiles="@(ExternalToolFiles->'$(TargetDir)tools/%(RecursiveDir)%(Filename)%(Extension)')"
+      SkipUnchangedFiles="true" />
+  </Target>
 
 </Project>
-
 
