@@ -1,4 +1,5 @@
-﻿using ExtensionMethods;
+﻿using Eto.Forms;
+using ExtensionMethods;
 using System.Text;
 
 namespace RiivolutionIsoBuilder
@@ -8,7 +9,7 @@ namespace RiivolutionIsoBuilder
     [STAThread]
     static void Main(string[] args)
     {
-      Console.WriteLine("Asu's Riivolution ISO Builder - v1.0.0 - Build Date: " + Properties.Resources.BuildDate);
+      Console.WriteLine("Asu's Riivolution ISO Builder - Linux Version - v1.0.0 - Build Date: " + Properties.Resources.BuildDate);
       // Console.WriteLine("Special Beta Test Build - Please build all the mods you can think of with this ISO Builder and report me any bugs on discord: Asu-chan#2929\r\n\r\n");
       RiivolutionUniversalISOBuilder ruib = new();
       ruib.Main(args);
@@ -27,11 +28,13 @@ namespace RiivolutionIsoBuilder
         if (args[0] == "-h" || args[0] == "--help" || args[0] == "/?")
         {
           Console.WriteLine("A tool to patch Nintendo Wii ISO files using Riivolution XML files.\r\n\r\n");
-          Console.WriteLine("Usage: UniversalISOBuilder.exe <ISO Path> <Riivolution XML file path> <Output ISO/WBFS path> [options]");
-          Console.WriteLine("       UniversalISOBuilder.exe [options]");
-          Console.WriteLine("       UniversalISOBuilder.exe");
-          Console.WriteLine("       In the 2nd and 3rd cases, you will be asked for the file paths.\r\n\r\n"); // Thanks to Mullkaw for correcting my weird-sounding english! ^^
-          Console.WriteLine("Options: --silent                  -> Prevents from displaying any console outputs apart from the necessary ones");
+          Console.WriteLine("Usage: RiivolutionIsoBuilder [options]");
+          Console.WriteLine("       RiivolutionIsoBuilder");
+          Console.WriteLine("       You will be asked for missing filepath if not given through the options.\r\n\r\n");
+          Console.WriteLine("Options: --input-rom               -> Sets the input rom file to the given filepath");
+          Console.WriteLine("         --input-xml               -> Sets the input Riivolution patch xml file to the given filepath");
+          Console.WriteLine("         --output                  -> Sets the output rom file to the given filepath");
+          Console.WriteLine("         --silent                  -> Prevents from displaying any console outputs apart from the necessary ones");
           Console.WriteLine("         --always-single-choice    -> Enables any option that only has one choice");
           Console.WriteLine("         --never-single-choice     -> Disable any option that only has one choice");
           Console.WriteLine("         --title-id <TitleID>      -> Changes the TitleID of the output rom; Use periods in place of characters in the TitleID that shouldn't be replaced.");
@@ -93,6 +96,8 @@ namespace RiivolutionIsoBuilder
           ignoreLevel = 1;
         }
 
+        // TODO: Change this system to something more reliable
+
         if (args[0].Contains(".iso") || args[0].Contains(".wbfs"))
         {
           ISOPath = args[0];
@@ -114,63 +119,65 @@ namespace RiivolutionIsoBuilder
       }
       if (args.Length == 0 || !isThereDefinedPaths) // No paths defined? Ask for them.
       {
-        // Getting ISO path
+        FileFilter[] dialogFilters;
+        string? path;
+
+        // First dialog: Open the rom file
         Console.WriteLine("Please select an ISO/WBFS file to patch.");
-        using (OpenFileDialog dialog = new OpenFileDialog())
+
+        dialogFilters = [
+          new("Nintendo Wii ISO Rom File", ".iso"),
+          new("Nintendo Wii WBFS Rom File", ".wbfs"),
+          new("All files", "*")
+        ];
+
+        path = FileDialogBuilder.FileDialogManager(FileDialogBuilder.FileDialogType.OPEN_FILE, "", dialogFilters);
+        if (string.IsNullOrWhiteSpace(path))
         {
-          dialog.Filter = "Nintendo Wii ISO Rom File|*.iso|Nintendo Wii WBFS Rom File|*.wbfs|All files (*.*)|*.*";
-          dialog.FilterIndex = 1;
-          dialog.RestoreDirectory = true;
-          if (dialog.ShowDialog() == DialogResult.OK)
-          {
-            Console.WriteLine("Please select a Riivolution XML file.");
-
-            // Getting XML path
-            using (OpenFileDialog dialog2 = new OpenFileDialog())
-            {
-              dialog2.Filter = "Riivolution Extensible Markup Language File|*.xml|All files (*.*)|*.*";
-              dialog2.FilterIndex = 1;
-              dialog2.RestoreDirectory = true;
-              if (dialog2.ShowDialog() == DialogResult.OK)
-              {
-                Console.WriteLine("Please choose where you want your patched rom file to be saved.");
-
-                // Getting output ISO/WBFS path
-                SaveFileDialog textDialog;
-                textDialog = new()
-                {
-                  Filter = "Nintendo Wii ISO Rom File|*.iso|Nintendo Wii WBFS Rom File|*.wbfs|All files (*.*)|*.*",
-                  DefaultExt = "wbfs"
-                };
-                if (textDialog.ShowDialog() == DialogResult.OK)
-                {
-                  Stream fileStream = textDialog.OpenFile();
-                  StreamWriter sw = new(fileStream);
-                  outPath = (sw.BaseStream as FileStream).Name;
-                  sw.Close();
-
-                  DoStuff(dialog.FileName, dialog2.FileName, outPath, singleChoice, newTitleID, newGameName, isSilent, deleteISO, ignoreLevel, skipAllDone);
-                }
-                else
-                {
-                  Console.WriteLine("ISO/WBFS saving cancelled. Closing...");
-                  return;
-                }
-              }
-              else
-              {
-                Console.WriteLine("XML selecting cancelled. Closing...");
-                return;
-              }
-            }
-          }
-          else
-          {
-            Console.WriteLine("ISO selecting cancelled. Closing...");
-            return;
-          }
+          Console.WriteLine("ISO selecting cancelled. Closing...");
+          return;
         }
+
+        ISOPath = path;
+
+        //Second Dialog: Open the XML File
+        Console.WriteLine("Please select a Riivolution XML file.");
+
+        dialogFilters = [
+          new("Riivolution Extensible Markup Language File", ".xml"),
+          new("All files", "*")
+        ];
+
+        path = FileDialogBuilder.FileDialogManager(FileDialogBuilder.FileDialogType.OPEN_FILE, "", dialogFilters);
+        if (string.IsNullOrWhiteSpace(path))
+        {
+          Console.WriteLine("XML selecting cancelled. Closing...");
+          return;
+        }
+
+        xmlPath = path;
+
+
+        // Last dialog: Save the output rom file
+        Console.WriteLine("Please select an ISO/WBFS file to patch.");
+
+        dialogFilters = [
+          new("Nintendo Wii ISO Rom File", ".iso"),
+          new("Nintendo Wii WBFS Rom File", ".wbfs"),
+          new("All files", "*")
+        ];
+
+        path = FileDialogBuilder.FileDialogManager(FileDialogBuilder.FileDialogType.SAVE_FILE, "", dialogFilters);
+        if (string.IsNullOrWhiteSpace(path))
+        {
+          Console.WriteLine("ISO/WBFS saving cancelled. Closing...");
+          return;
+        }
+
+        outPath = path;
       }
+
+      DoStuff(ISOPath, xmlPath, outPath, singleChoice, newTitleID, newGameName, isSilent, deleteISO, ignoreLevel, skipAllDone);
     }
 
     RiivoDisc disc = new();
@@ -183,7 +190,7 @@ namespace RiivolutionIsoBuilder
     {
       Random random = new();
       const string chars = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
-      string extDir = Path.GetDirectoryName(Application.ExecutablePath) + "\\" + Path.GetFileNameWithoutExtension(xmlPath) + "-" + new string(Enumerable.Repeat(chars, 6).Select(s => s[random.Next(s.Length)]).ToArray());
+      string extDir = Path.GetDirectoryName(Application.ExecutablePath) + "\\" + Path.GetFileNameWithoutExtension(xmlPath) + "-" + new string([.. Enumerable.Repeat(chars, 6).Select(s => s[random.Next(s.Length)])]);
 
       disc = RiivoDisc.ParseString(xmlPath);
       string rootPath = Path.GetFullPath(Path.Combine(xmlPath, @"..\..\"));

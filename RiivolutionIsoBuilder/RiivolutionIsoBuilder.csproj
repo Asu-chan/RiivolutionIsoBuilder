@@ -9,6 +9,9 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
 
+  <ItemGroup>
+    <PackageReference Include="Eto.Forms" Version="2.13.0" />
+  </ItemGroup>
 
   <Target Name="PreBuild" BeforeTargets="PreBuildEvent">
     <Message Text="Pre-build event executing: Writing date." Importance="high" />
