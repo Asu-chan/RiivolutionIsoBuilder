@@ -38,8 +38,8 @@
   </Target>
 
   <PropertyGroup>
-    <ToolSourceDir Condition="'$(RuntimeIdentifier)' == 'osx-x64'">tools/osx-x64</ToolSourceDir>
-    <ToolSourceDir Condition="'$(RuntimeIdentifier)' == 'osx-arm64'">tools/osx-arm64</ToolSourceDir>
+    <ToolSourceDir Condition="'$(RuntimeIdentifier)' == 'osx-x64'">tools/osx</ToolSourceDir>
+    <ToolSourceDir Condition="'$(RuntimeIdentifier)' == 'osx-arm64'">tools/osx</ToolSourceDir>
     <ToolSourceDir Condition="'$(RuntimeIdentifier)' == 'linux-x64'">tools/linux-x64</ToolSourceDir>
     <ToolSourceDir Condition="'$(RuntimeIdentifier)' == 'win-x64'">tools/win-x64</ToolSourceDir>
     <ToolSourceDir Condition="'$(RuntimeIdentifier)' == 'win-x86'">tools/win-x86</ToolSourceDir>
