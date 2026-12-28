@@ -9,6 +9,10 @@ namespace RiivolutionIsoBuilder
     [STAThread]
     static void Main(string[] args)
     {
+
+      // This detects the best way to open a form
+      using Application app = new(Eto.Platform.Detect);
+
       Console.WriteLine("Asu's Riivolution ISO Builder - Linux Version - v1.0.0 - Build Date: " + Properties.Resources.BuildDate);
       // Console.WriteLine("Special Beta Test Build - Please build all the mods you can think of with this ISO Builder and report me any bugs on discord: Asu-chan#2929\r\n\r\n");
       RiivolutionUniversalISOBuilder ruib = new();
