@@ -159,7 +159,7 @@ namespace RiivolutionIsoBuilder
         ];
 
 
-        path = FileDialogBuilder.FileDialogManager(FileDialogBuilder.FileDialogType.OPEN_FILE, "", dialogFilters);
+        path = FileDialogBuilder.FileDialogManager(FileDialogBuilder.FileDialogType.OPEN_FILE, "Please select an ISO/WBFS file to patch.", dialogFilters);
         if (string.IsNullOrWhiteSpace(path))
         {
           Console.WriteLine("ISO selecting cancelled. Closing...");
@@ -179,7 +179,7 @@ namespace RiivolutionIsoBuilder
           new("All files", "*")
         ];
 
-        path = FileDialogBuilder.FileDialogManager(FileDialogBuilder.FileDialogType.OPEN_FILE, "", dialogFilters);
+        path = FileDialogBuilder.FileDialogManager(FileDialogBuilder.FileDialogType.OPEN_FILE, "Please select a Riivolution XML file.", dialogFilters);
         if (string.IsNullOrWhiteSpace(path))
         {
           Console.WriteLine("XML selecting cancelled. Closing...");
@@ -200,7 +200,7 @@ namespace RiivolutionIsoBuilder
           new("All files", "*")
         ];
 
-        path = FileDialogBuilder.FileDialogManager(FileDialogBuilder.FileDialogType.SAVE_FILE, "", dialogFilters);
+        path = FileDialogBuilder.FileDialogManager(FileDialogBuilder.FileDialogType.SAVE_FILE, "Please select an ISO/WBFS file to patch.", dialogFilters);
         if (string.IsNullOrWhiteSpace(path))
         {
           Console.WriteLine("ISO/WBFS saving cancelled. Closing...");
@@ -224,10 +224,12 @@ namespace RiivolutionIsoBuilder
       Random random = new();
       const string chars = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
       string randomString = new([.. Enumerable.Repeat(chars, 6).Select(s => s[random.Next(s.Length)])]);
-      string extDir = Path.Combine(AppContext.BaseDirectory,
-                        $"{Path.GetFileNameWithoutExtension(xmlPath)}-{randomString}");
+      string extDir = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory,
+                        $"{Path.GetFileNameWithoutExtension(xmlPath)}-{randomString}"));
+      Console.WriteLine($"extDir: {extDir}");
       disc = RiivoDisc.ParseString(xmlPath);
-      string rootPath = Path.GetFullPath(Path.Combine(Path.GetDirectoryName(xmlPath)!, "..", ".."));
+      //string rootPath = Path.GetFullPath(Path.Combine(Path.GetDirectoryName(xmlPath)!, "..", ".."));
+      string rootPath = Path.GetFullPath(Path.GetDirectoryName(Path.GetDirectoryName(xmlPath))!);
 
       List<byte> id = [];
       List<byte> name = [];
@@ -326,7 +328,7 @@ namespace RiivolutionIsoBuilder
       Console.WriteLine("Extracting ISO...");
 
       string WITToolPath = GetWITToolPath();
-      RunCommand(WITToolPath, "extract -s " + ISOPath + " -1 -n " + titleID + " . \"" + extDir + "\" --psel=DATA -ovv", isSilent);
+      RunCommand(WITToolPath, "extract -s \"" + ISOPath + "\" -1 -n " + titleID + " . \"" + extDir + "\" --psel=DATA -ovv", isSilent);
 
       Console.WriteLine("ISO Extracted.");
 
@@ -447,8 +449,7 @@ namespace RiivolutionIsoBuilder
 
       foreach (Patch patch in patches)
       {
-        // NOTE: I am not sure what this is, so let's keep an eye open for this
-        if (patch.root.StartsWith("\\"))
+        if (patch.root.StartsWith("\\") || patch.root.StartsWith("/"))
           patch.root = patch.root[1..];
 
         Console.WriteLine("Patching " + patch.id + "...");
@@ -461,29 +462,30 @@ namespace RiivolutionIsoBuilder
         {
           DoStringTIDReplacements(ref filePatch.external);
 
-          string file = Path.Combine(rootPath, patch.root, filePatch.external);
-          string extPath = Path.Combine(extDir, "files", filePatch.disc ?? string.Empty);
-          //Console.WriteLine("Copying " + path + " to " + extPath);
+          string filePath = Path.GetFullPath(Path.Combine(rootPath, patch.root, filePatch.external));
+          string extPath = Path.GetFullPath(Path.Combine(extDir, "files",
+                (filePatch.disc ?? string.Empty).TrimStart(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar)));
+          Console.WriteLine("Copying " + filePath + " to " + extPath);
 
           if (string.IsNullOrWhiteSpace(filePatch.disc) || filePatch.create) // Avoid running useless copy commands for files that don't exist AND don't have the "created" flag enabled.
           {
             if (!string.IsNullOrWhiteSpace(filePatch.disc))
             {
-              if (!isSilent) Console.WriteLine("Copying " + Path.Combine(patch.root, filePatch.external));
-              File.Copy(file, extPath, true);
+              if (!isSilent) Console.WriteLine("Copying " + filePath);
+              File.Copy(filePath, extPath, true);
             }
-            else if (File.Exists(file))
+            else if (File.Exists(filePath))
             {
-              if (!isSilent) Console.WriteLine("Searching manually for file named " + Path.GetFileName(file));
-              string foundFile = ProcessDirectory(Path.Combine(extDir, "files"), Path.GetFileName(file));
+              if (!isSilent) Console.WriteLine("Searching manually for file named " + Path.GetFileName(filePath));
+              string foundFile = ProcessDirectory(Path.Combine(extDir, "files"), Path.GetFileName(filePath));
               if (foundFile != "")
               {
                 if (!isSilent) Console.WriteLine("Found file " + foundFile);
-                File.Copy(file, foundFile, true);
+                File.Copy(filePath, foundFile, true);
               }
               else
               {
-                if (!isSilent) Console.WriteLine("Cannot find file " + file + " in the disc\r\n");
+                if (!isSilent) Console.WriteLine("Cannot find file " + filePath + " in the disc\r\n");
                 continue;
               }
               if (!isSilent) { Console.WriteLine(""); } // Just for good-looking purposes.
@@ -497,8 +499,9 @@ namespace RiivolutionIsoBuilder
         {
           DoStringTIDReplacements(ref folderPatch.external);
 
-          string path = Path.Combine(rootPath, patch.root, folderPatch.external);
-          string extPath = Path.Combine(extDir, "files", (folderPatch.disc == "root") ? string.Empty : folderPatch.disc!);
+          string path = Path.GetFullPath(Path.Combine(rootPath, patch.root, folderPatch.external));
+          string extPath = Path.GetFullPath(Path.Combine(extDir, "files", (folderPatch.disc == "root") ? string.Empty :
+                (folderPatch.disc ?? string.Empty).TrimStart(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar)));
           //Console.WriteLine("Copying " + path + " to " + extPath);
 
           if (folderPatch.create && !Directory.Exists(extPath))

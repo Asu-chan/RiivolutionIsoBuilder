@@ -313,8 +313,6 @@ namespace RiivolutionIsoBuilder
         if (patch.root == "")
           patch.root = defaultRoot;
 
-        patch.root = patch.root.Replace("/", "\\");
-
         //Console.WriteLine("Found " + patchNode.ChildNodes.Count + " nodes in " + patch.id);
         if (patchNode.ChildNodes.Count < 1)
           continue;
@@ -326,8 +324,8 @@ namespace RiivolutionIsoBuilder
           {
             DiscFile file = new()
             {
-              disc = patchSubnode.Attributes["disc"].Value().Replace("/", "\\"),
-              external = patchSubnode.Attributes["external"].Value().Replace("/", "\\")
+              disc = patchSubnode.Attributes["disc"].Value(),
+              external = patchSubnode.Attributes["external"].Value()
             };
             file.resize = patchSubnode.Attributes["resize"].Value().AsBool(file.resize);
             file.create = patchSubnode.Attributes["create"].Value().AsBool(file.create);
@@ -341,11 +339,11 @@ namespace RiivolutionIsoBuilder
           {
             Folder folder = new()
             {
-              disc = patchSubnode.Attributes["disc"].Value().Replace("/", "\\")
+              disc = patchSubnode.Attributes["disc"].Value()
             };
             if (folder.disc == "\\") folder.disc = "root";
             if (folder.disc.EndsWith("\\")) folder.disc = folder.disc[..^1];
-            folder.external = patchSubnode.Attributes["external"].Value().Replace("/", "\\");
+            folder.external = patchSubnode.Attributes["external"].Value();
             if (folder.external.EndsWith("\\")) folder.external = folder.external[..^1];
             folder.resize = patchSubnode.Attributes["resize"].Value().AsBool(folder.resize);
             folder.create = patchSubnode.Attributes["create"].Value().AsBool(folder.create);
@@ -358,7 +356,7 @@ namespace RiivolutionIsoBuilder
           {
             Savegame savegame = new()
             {
-              external = patchSubnode.Attributes["external"].Value().Replace("/", "\\")
+              external = patchSubnode.Attributes["external"].Value()
             };
             savegame.clone = patchSubnode.Attributes["clone"].Value().AsBool(savegame.clone);
 
