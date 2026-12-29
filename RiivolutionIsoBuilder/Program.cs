@@ -208,7 +208,7 @@ namespace RiivolutionIsoBuilder
       if (string.IsNullOrWhiteSpace(outPath))
       {
         // Last dialog: Save the output rom file
-        Console.WriteLine("Please select an ISO/WBFS file to patch.");
+        Console.WriteLine("Please select an ISO/WBFS file to save.");
 
         dialogFilters = [
           new("Nintendo Wii ISO Rom File", ".iso"),
@@ -216,7 +216,7 @@ namespace RiivolutionIsoBuilder
           new("All files", "*")
         ];
 
-        path = FileDialogBuilder.FileDialogManager(FileDialogBuilder.FileDialogType.SAVE_FILE, "Please select an ISO/WBFS file to patch.", dialogFilters);
+        path = FileDialogBuilder.FileDialogManager(FileDialogBuilder.FileDialogType.SAVE_FILE, "Please select an ISO/WBFS file to save.", dialogFilters);
         if (string.IsNullOrWhiteSpace(path))
         {
           Console.WriteLine("ISO/WBFS saving cancelled. Closing...");
